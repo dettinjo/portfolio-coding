@@ -14,7 +14,7 @@ const inter = Inter({ subsets: ["latin"] });
 // --- SEO ENHANCEMENT ---
 export const metadata: Metadata = {
   title: {
-    template: "%s | Site Owner",
+    template: "%s",
     default: "Site Owner - Software & Photography", // A fallback title
   },
   description: "Software Development and Photography by Site Owner",
