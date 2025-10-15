@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-// 1. Remove useTheme, as it's no longer needed for the avatar
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { AnimatedGreeting } from "@/components/AnimatedGreeting";
@@ -11,7 +10,6 @@ import { ArrowDown } from "lucide-react";
 export function HeroSection() {
   const t = useTranslations("software.SoftwareHeroSection");
 
-  // 2. Remove the theme logic and define a single image source
   const avatarSrc = "/images/avatar.png";
 
   const { scrollY } = useScroll();
@@ -22,31 +20,35 @@ export function HeroSection() {
       id="hero"
       className="relative flex min-h-screen items-center justify-center"
     >
-      <div className="max-w-6xl mx-auto px-6 flex flex-col-reverse items-center gap-12 text-center md:grid md:grid-cols-2 md:text-left">
+      {/* --- THIS IS THE FIX --- */}
+      {/* The breakpoint is changed from 'md:' to 'lg:' to activate the grid on larger screens */}
+      <div className="max-w-6xl mx-auto px-6 flex flex-col-reverse items-center gap-12 text-center lg:grid lg:grid-cols-2 lg:text-left">
         <motion.div
           initial={{ opacity: 0, x: -50 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5 }}
-          className="flex flex-col items-center md:items-start"
+          // The alignment breakpoint is also changed to 'lg:'
+          className="flex flex-col items-center lg:items-start"
         >
           <AnimatedGreeting />
           <p className="mt-6 text-lg leading-8 text-muted-foreground">
             {t("intro")}
           </p>
-          <div className="mt-8 flex items-center justify-center gap-4 md:justify-start">
+          <div className="mt-8 flex items-center justify-center gap-4 lg:justify-start">
             <Button asChild>
               <a href="#projekte">{t("button_projects")}</a>
             </Button>
           </div>
         </motion.div>
         <motion.div
-          className="flex justify-center md:justify-end"
+          // The justification breakpoint is also changed to 'lg:'
+          className="flex justify-center lg:justify-end"
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, delay: 0.2 }}
         >
-          <Avatar className="h-56 w-56 border-4 border-foreground md:size-[418px]">
-            {/* 3. The src now points to the single, universal image */}
+          {/* The avatar size is also adjusted for the new breakpoint */}
+          <Avatar className="h-56 w-56 border-4 border-foreground lg:size-[418px]">
             <AvatarImage
               src={avatarSrc}
               alt="Profile picture of Site Owner"
