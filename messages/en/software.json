@@ -5,7 +5,7 @@
     "contact": "Contact"
   },
   "SoftwareHeroSection": {
-    "greeting": "Hi, I'm Owner",
+    "greeting": "Hi, I'm {name}",
     "intro": "A Full-Stack Developer with a passion for designing and building robust, scalable, and user-friendly web applications.",
     "button_projects": "See my Work"
   },
