@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { siteConfig } from "@/lib/config";
 
 // Proxies the Umami tracking script from the internal Umami instance.
 // Visitors load this from the portfolio domain — no public Umami URL needed.
@@ -19,8 +20,27 @@ export async function GET() {
       next: { revalidate: 3600 }, // cache the script for 1 hour
     });
     const text = await res.text();
-    const setWebsiteId = `(function(){var s=document.currentScript;if(s&&!s.getAttribute("data-website-id"))s.setAttribute("data-website-id",${JSON.stringify(websiteId)});})();\n`;
-    return new NextResponse(setWebsiteId + text, {
+    let analyticsHost: string | undefined;
+    try {
+      const parsed = new URL(
+        process.env.NEXT_PUBLIC_SERVER_URL || siteConfig.site.serverUrl
+      );
+      if (
+        parsed.hostname &&
+        parsed.hostname !== "localhost" &&
+        parsed.hostname !== "127.0.0.1"
+      ) {
+        analyticsHost = parsed.hostname;
+      }
+    } catch {
+      // ignore invalid URL
+    }
+    const setAttrs = `(function(){var s=document.currentScript;if(!s)return;if(!s.getAttribute("data-website-id"))s.setAttribute("data-website-id",${JSON.stringify(websiteId)});${
+      analyticsHost
+        ? `if(!s.getAttribute("data-domains"))s.setAttribute("data-domains",${JSON.stringify(analyticsHost)});`
+        : ""
+    }})();\n`;
+    return new NextResponse(setAttrs + text, {
       headers: {
         "Content-Type": "application/javascript",
         "Cache-Control": "public, max-age=3600",

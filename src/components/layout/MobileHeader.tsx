@@ -59,6 +59,8 @@ export function MobileNav({ navLinks, children }: MobileNavProps) {
                       href={link.href}
                       onClick={(e) => handleHashNav(e, link.href)}
                       className="text-muted-foreground transition-colors hover:text-foreground"
+                      data-umami-event="nav_clicked"
+                      data-umami-event-section={link.href.replace("#", "")}
                     >
                       {link.label}
                     </a>
