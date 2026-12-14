@@ -173,6 +173,9 @@ export function ResumeCard({
                     {basics.email && (
                       <a
                         href={`mailto:${basics.email}`}
+                        data-umami-event="social_clicked"
+                        data-umami-event-network="email"
+                        data-umami-event-location="resume"
                         className="flex items-center gap-2 text-zinc-300 hover:text-white transition-colors justify-start dark:text-zinc-700 dark:hover:text-black"
                       >
                         <Mail className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
@@ -185,6 +188,9 @@ export function ResumeCard({
                     {basics.phone && (
                       <a
                         href={`tel:${basics.phone.replace(/[\s()+-]/g, "")}`}
+                        data-umami-event="social_clicked"
+                        data-umami-event-network="phone"
+                        data-umami-event-location="resume"
                         className="flex items-center gap-2 text-zinc-300 hover:text-white transition-colors justify-start dark:text-zinc-700 dark:hover:text-black"
                       >
                         <Phone className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
@@ -197,6 +203,9 @@ export function ResumeCard({
                         href={basics.url.href}
                         target="_blank"
                         rel="noopener noreferrer"
+                        data-umami-event="social_clicked"
+                        data-umami-event-network="website"
+                        data-umami-event-location="resume"
                         className="flex items-center gap-2 text-zinc-300 hover:text-white transition-colors justify-start dark:text-zinc-700 dark:hover:text-black"
                       >
                         <Globe className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
@@ -209,6 +218,9 @@ export function ResumeCard({
                         href={linkedinProfile.url.href}
                         target="_blank"
                         rel="noopener noreferrer"
+                        data-umami-event="social_clicked"
+                        data-umami-event-network="linkedin"
+                        data-umami-event-location="resume"
                         className="flex items-center gap-2 text-zinc-300 hover:text-white transition-colors justify-start dark:text-zinc-700 dark:hover:text-black"
                       >
                         <Linkedin className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
@@ -221,6 +233,9 @@ export function ResumeCard({
                         href={githubProfile.url.href}
                         target="_blank"
                         rel="noopener noreferrer"
+                        data-umami-event="social_clicked"
+                        data-umami-event-network="github"
+                        data-umami-event-location="resume"
                         className="flex items-center gap-2 text-zinc-300 hover:text-white transition-colors justify-start dark:text-zinc-700 dark:hover:text-black"
                       >
                         <Github className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />

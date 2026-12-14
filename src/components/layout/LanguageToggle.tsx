@@ -27,7 +27,7 @@ export function LanguageToggle() {
 
   const handleLanguageSwitch = (targetLocale: Locale) => {
     if (targetLocale === currentLocale) return;
-    track("language_switched", { from: currentLocale, to: targetLocale });
+    track("locale_switched", { from: currentLocale, to: targetLocale });
     startTransition(() => {
       // scroll:false keeps the reader where they are — switching language
       // shouldn't yank them back to the top of the page.

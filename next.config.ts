@@ -24,6 +24,31 @@ const nextConfig: NextConfig = {
   // ambiguity for the static export.
   ...(staticExport ? { trailingSlash: true } : {}),
   ...(staticExport && basePath ? { basePath, assetPrefix: basePath } : {}),
+  ...(!staticExport
+    ? {
+        async headers() {
+          const noIndexHeaders = [
+            { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          ];
+          const noIndexSources = [
+            "/imprint",
+            "/:locale/imprint",
+            "/privacy_policy",
+            "/:locale/privacy_policy",
+            "/resume",
+            "/resume/:path*",
+            "/:locale/resume",
+            "/:locale/resume/:path*",
+            "/api/resume/download/:path*",
+            "/media/resume.pdf",
+          ];
+          return noIndexSources.map((source) => ({
+            source,
+            headers: noIndexHeaders,
+          }));
+        },
+      }
+    : {}),
 };
 
 export default withNextIntl(nextConfig);

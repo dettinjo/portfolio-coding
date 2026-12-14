@@ -32,12 +32,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return path ? `${serverUrl}/${locale}/${path}` : `${serverUrl}/${locale}`;
   };
 
-  const staticRoutePaths = ["", "imprint", "privacy_policy", "resume"];
+  const staticRoutePaths = [""];
   const priorities: Record<string, number> = {
     "": 1.0,
-    resume: 0.8,
-    imprint: 0.5,
-    privacy_policy: 0.5,
   };
 
   // Generate static routes dynamically for all locales

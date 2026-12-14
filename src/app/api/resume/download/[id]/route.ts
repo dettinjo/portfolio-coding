@@ -17,7 +17,10 @@ export async function GET(
   if (!variant) {
     return NextResponse.json(
       { error: "Resume variant not found" },
-      { status: 404 }
+      {
+        status: 404,
+        headers: { "X-Robots-Tag": "noindex, nofollow" },
+      }
     );
   }
 
@@ -41,7 +44,10 @@ export async function GET(
       console.error("[Download API] Failed to generate PDF on demand:", err);
       return NextResponse.json(
         { error: `PDF generation failed: ${message}` },
-        { status: 500 }
+        {
+          status: 500,
+          headers: { "X-Robots-Tag": "noindex, nofollow" },
+        }
       );
     }
   }
@@ -60,6 +66,7 @@ export async function GET(
       "Content-Disposition": `attachment; filename="${filename}"`,
       "Content-Length": String(pdfBuffer.length),
       "Cache-Control": "private, max-age=3600",
+      "X-Robots-Tag": "noindex, nofollow",
     },
   });
 }

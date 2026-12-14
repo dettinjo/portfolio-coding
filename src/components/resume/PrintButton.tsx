@@ -3,7 +3,6 @@
 import { useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
-import { useUmami } from "@/hooks/useUmami";
 
 interface PrintButtonProps {
   label: string;
@@ -12,10 +11,8 @@ interface PrintButtonProps {
 
 export function PrintButton({ label, filename }: PrintButtonProps) {
   const locale = useLocale();
-  const { track } = useUmami();
 
   const handlePrint = () => {
-    track("resume_downloaded", { source: "resume_page", locale });
     if (typeof window !== "undefined") {
       const originalTitle = document.title;
       if (filename) {
@@ -30,7 +27,13 @@ export function PrintButton({ label, filename }: PrintButtonProps) {
   };
 
   return (
-    <Button variant="outline" onClick={handlePrint}>
+    <Button
+      variant="outline"
+      onClick={handlePrint}
+      data-umami-event="resume_downloaded"
+      data-umami-event-locale={locale}
+      data-umami-event-source="resume_page"
+    >
       <Download className="mr-2 h-4 w-4" />
       {label}
     </Button>

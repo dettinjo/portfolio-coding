@@ -49,13 +49,14 @@
     "section3_hosting_title": "Alojamiento y archivos de registro del servidor",
     "section3_hosting_content": "Este sitio web está autoalojado en un servidor dedicado por {hostingProvider}, {hostingAddress}. El servidor puede registrar automáticamente datos de acceso estándar (dirección IP, tipo de navegador, marca de tiempo, URL solicitada) como parte de su funcionamiento normal. Estos datos se utilizan únicamente con fines de seguridad y disponibilidad y no se comparten con terceros. La base legal es el Art. 6(1)(f) del RGPD.",
     "section3_tracking_title": "Analítica",
-    "section3_tracking_content": "Este sitio web utiliza {analyticsTool}, una herramienta de analítica de código abierto y autoalojada ({analyticsDomain}). {analyticsTool} does not use cookies and does not collect any personally identifiable information. Only anonymised data such as page views, referrers, and device type are recorded. The data is stored exclusively on my own server and is not shared with third parties. The legal basis is my legitimate interest in understanding aggregate website usage (Art. 6(1)(f) GDPR).",
+    "section3_tracking_content": "Este sitio web utiliza {analyticsTool}, una herramienta de analítica de código abierto y autoalojada ({analyticsDomain}). {analyticsTool} no utiliza cookies ni recopila ningún dato personal ni información personalmente identificable. Solo se registran datos anonimizados como visitas de página, fuentes de referencia, tipo de dispositivo y eventos de interacción anónimos (clics, profundidad de desplazamiento, tiempo en la página, descargas y métricas de rendimiento). Además, se recopilan mapas de calor anónimos (posiciones de clic y profundidad de desplazamiento, sin grabación de pantalla ni entradas de formularios). Los datos se almacenan exclusivamente en mi propio servidor y no se comparten con terceros. La base legal es mi interés legítimo en comprender el uso agregado del sitio web (Art. 6(1)(f) del RGPD).",
     "section3_contact_title": "Formulario de contacto",
     "section3_contact_content": "Cuando utiliza nuestro formulario de contacto, la información facilitada se procesa internamente con el fin de gestionar su solicitud. Estos datos no se ceden a terceros. El tratamiento se basa en su consentimiento (Art. 6(1)(a) del RGPD).",
     "section4_title": "3. Sus derechos como interesado",
     "section4_content": "En el marco de las disposiciones legales aplicables, tiene derecho en todo momento a recibir información gratuita sobre sus datos personales almacenados, su origen y destinatarios, y la finalidad del tratamiento de los datos y, en su caso, derecho a la rectificación o supresión de los mismos."
   },
   "ResumePage": {
+    "title": "Currículum",
     "downloadPdf": "Descargar PDF",
     "resumeFilename": "Curriculum_{name}",
     "home": "Inicio",

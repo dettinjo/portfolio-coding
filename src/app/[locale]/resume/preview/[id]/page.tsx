@@ -14,16 +14,34 @@ export async function generateMetadata({
 }: {
   params: Promise<{ locale: string; id: string }>;
 }): Promise<Metadata> {
-  const { id } = await params;
+  const { locale, id } = await params;
   const variant = getVariant(id);
-  if (!variant) {
-    return { title: "Resume Variant Not Found" };
-  }
+  const title = variant
+    ? `Resume (${variant.company} - ${variant.role})`
+    : "Resume Variant Not Found";
   return {
-    title: `Resume - ${variant.data.basics.name} (${variant.company} - ${variant.role})`,
+    title,
+    description: title,
     robots: {
       index: false,
-      follow: false,
+      follow: true,
+      googleBot: {
+        index: false,
+        follow: true,
+      },
+    },
+    openGraph: {
+      title,
+      description: title,
+      type: "website",
+      locale,
+      images: [],
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description: title,
+      images: [],
     },
   };
 }
