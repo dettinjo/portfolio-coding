@@ -7,14 +7,12 @@ import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
-import { useUmami } from "@/hooks/useUmami";
 
 export function ResumeCTASection() {
   const t = useTranslations("software.ResumeCTASection");
   const locale = useLocale();
   const sectionRef = useRef<HTMLDivElement>(null);
   const [isActive, setIsActive] = useState(false);
-  const { track } = useUmami();
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -125,7 +123,8 @@ export function ResumeCTASection() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-umami-event="resume_downloaded"
-                onClick={() => track("resume_downloaded", { source: "cta_section", locale })}
+                data-umami-event-locale={locale}
+                data-umami-event-source="cta_section"
               >
                 <Download className="h-4 w-4" />
                 {t("downloadPdf")}

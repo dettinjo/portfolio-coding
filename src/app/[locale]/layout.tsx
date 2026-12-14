@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import { siteConfig } from "@/lib/config";
 import { withBasePath } from "@/lib/basePath";
 import { ThemeProvider } from "@/components/Theme-Provider";
+import { AnalyticsEnhancer } from "@/components/analytics/AnalyticsEnhancer";
+import { UmamiRecorderScript } from "@/components/analytics/UmamiRecorderScript";
 import { JetBrains_Mono } from "next/font/google";
 
 const jetbrainsMono = JetBrains_Mono({
@@ -118,6 +120,23 @@ export default async function RootLocaleLayout({
   // UMAMI_WEBSITE_ID is not set — so the tag is always rendered and the route
   // injects the website ID at request time. The static demo has no API routes.
   const analyticsEnabled = process.env.STATIC_EXPORT !== "1";
+  const websiteId = process.env.UMAMI_WEBSITE_ID;
+
+  let analyticsHost: string | undefined;
+  try {
+    const parsed = new URL(
+      process.env.NEXT_PUBLIC_SERVER_URL || siteConfig.site.serverUrl
+    );
+    if (
+      parsed.hostname &&
+      parsed.hostname !== "localhost" &&
+      parsed.hostname !== "127.0.0.1"
+    ) {
+      analyticsHost = parsed.hostname;
+    }
+  } catch {
+    // ignore invalid URL
+  }
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -140,11 +159,24 @@ export default async function RootLocaleLayout({
         />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <NextIntlClientProvider locale={locale} messages={messages}>
+            <AnalyticsEnhancer locale={locale} />
             {children}
           </NextIntlClientProvider>
         </ThemeProvider>
         {analyticsEnabled && (
-          <Script src="/api/sys-client" strategy="afterInteractive" />
+          <>
+            <Script
+              src="/api/sys-client"
+              strategy="afterInteractive"
+              data-performance="true"
+              {...(websiteId ? { "data-website-id": websiteId } : {})}
+              {...(analyticsHost ? { "data-domains": analyticsHost } : {})}
+            />
+            <UmamiRecorderScript
+              websiteId={websiteId}
+              analyticsHost={analyticsHost}
+            />
+          </>
         )}
       </body>
     </html>

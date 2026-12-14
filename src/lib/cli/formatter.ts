@@ -81,23 +81,27 @@ export function renderHeader(options: CliRenderOptions = {}): string {
   const lang = options.lang || "en";
   const p = siteConfig.person;
   const origin = options.origin || siteConfig.site.serverUrl || "https://example.com";
-  const name = p.fullName || resume.basics.name;
-  const isOwner = /Owner/i.test(name);
+  const name = p.fullName || resume.basics.name || "Portfolio";
   const isAlex = /alex/i.test(name);
 
   let asciiArt = "";
-  if (isOwner) {
-    asciiArt = `${c.brightCyan}${c.bold}
-   SITE OWNER
-${c.reset}`;
-  } else if (isAlex) {
+  if (isAlex) {
     asciiArt = `${c.brightCyan}${c.bold}
       _   _            ___  _                     
      /_\\ | |_____ __  | _ \\(_)_ _____ _ _ __ _    
     / _ \\| / -_) \\ /  |   /| \\ V / -_) '_/ _\` |   
    /_/ \\_\\_\\___/_\\_\\  |_|_\\|_|\\_/\\___|_| \\__,_|   ${c.reset}`;
   } else {
-    asciiArt = `${c.brightCyan}${c.bold}   ${name.toUpperCase()}${c.reset}`;
+    const displayName = name.toUpperCase();
+    const innerWidth = Math.max(displayName.length + 6, 36);
+    const padTotal = innerWidth - displayName.length;
+    const padLeft = Math.floor(padTotal / 2);
+    const padRight = padTotal - padLeft;
+    asciiArt = [
+      `${c.brightCyan}╭${"─".repeat(innerWidth)}╮${c.reset}`,
+      `${c.brightCyan}│${" ".repeat(padLeft)}${c.bold}${displayName}${c.reset}${c.brightCyan}${" ".repeat(padRight)}│${c.reset}`,
+      `${c.brightCyan}╰${"─".repeat(innerWidth)}╯${c.reset}`,
+    ].join("\n");
   }
 
   // Location resolution: site.config.json person.address -> resume.json location fallback

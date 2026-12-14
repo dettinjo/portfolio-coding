@@ -112,6 +112,9 @@ export function ContactSection() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={config.name}
+                      data-umami-event="social_clicked"
+                      data-umami-event-network={key}
+                      data-umami-event-location="contact"
                     >
                       <Icon className="h-6 w-6 text-muted-foreground transition-colors hover:text-foreground group-data-[active=true]:text-background/70 group-data-[active=true]:hover:text-background" />
                     </a>

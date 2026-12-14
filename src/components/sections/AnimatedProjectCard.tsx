@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations, useLocale } from "next-intl";
+import { useUmami } from "@/hooks/useUmami";
 
 interface AnimatedProjectCardProps {
   project: SoftwareProject;
@@ -52,6 +53,7 @@ export function AnimatedProjectCard({
 }: AnimatedProjectCardProps) {
   const t = useTranslations("software.SoftwareProjectsSection");
   const cardRef = useRef<HTMLDivElement>(null);
+  const { track } = useUmami();
 
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -101,6 +103,7 @@ export function AnimatedProjectCard({
         data-umami-event="project_viewed"
         data-umami-event-slug={slug}
         data-umami-event-title={title}
+        onClick={() => track("project_opened", { slug, source: "card" })}
       >
         {/* The rest of the component remains the same */}
         <div

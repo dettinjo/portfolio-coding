@@ -49,13 +49,14 @@
     "section3_hosting_title": "Hosting und Server-Log-Dateien",
     "section3_hosting_content": "Diese Website wird auf einem dedizierten Server der {hostingProvider}, {hostingAddress}, selbst gehostet. Der Server kann im Rahmen des normalen Betriebs standardmäßige Zugriffsprotokolldaten (IP-Adresse, Browsertyp, Zeitstempel, aufgerufene URL) erfassen. Diese Daten werden ausschließlich zu Sicherheits- und Verfügbarkeitszwecken verwendet und nicht an Dritte weitergegeben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.",
     "section3_tracking_title": "Analyse",
-    "section3_tracking_content": "Diese Website verwendet {analyticsTool}, ein quelloffenes, selbst gehostetes Analyse-Tool ({analyticsDomain}). {analyticsTool} setzt keine Cookies und erhebt keine personenbezogenen Daten. Es werden ausschließlich anonymisierte Daten wie Seitenaufrufe, Verweisquellen und Gerätetyp erfasst. Die Daten werden ausschließlich auf meinem eigenen Server gespeichert und nicht an Dritte weitergegeben. Rechtsgrundlage ist mein berechtigtes Interesse an der Auswertung aggregierter Website-Nutzung (Art. 6 Abs. 1 lit. f DSGVO).",
+    "section3_tracking_content": "Diese Website verwendet {analyticsTool}, ein quelloffenes, selbst gehostetes Analyse-Tool ({analyticsDomain}). {analyticsTool} setzt keine Cookies und erhebt keine personenbezogenen Daten. Es werden ausschließlich anonymisierte Daten wie Seitenaufrufe, Verweisquellen, Gerätetyp sowie anonyme Interaktionsereignisse (Klicks, Scrolltiefe, Verweildauer auf der Seite, Downloads und Leistungskennzahlen) erfasst. Zusätzlich werden anonyme Heatmaps (Klickpositionen und Scrolltiefe, ohne Bildschirmaufzeichnung und ohne Formulareingaben) erfasst. Die Daten werden ausschließlich auf meinem eigenen Server gespeichert und nicht an Dritte weitergegeben. Rechtsgrundlage ist mein berechtigtes Interesse an der Auswertung aggregierter Website-Nutzung (Art. 6 Abs. 1 lit. f DSGVO).",
     "section3_contact_title": "Kontaktformular",
     "section3_contact_content": "Wenn Sie unser Kontaktformular nutzen, werden Ihre Angaben zur Bearbeitung Ihrer Anfrage intern verarbeitet. Diese Daten werden nicht an Dritte weitergegeben. Die Verarbeitung dieser Daten erfolgt auf Grundlage Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).",
     "section4_title": "3. Ihre Rechte als Betroffener",
     "section4_content": "Sie haben im Rahmen der geltenden gesetzlichen Bestimmungen jederzeit das Recht auf unentgeltliche Auskunft über Ihre gespeicherten personenbezogenen Daten, deren Herkunft und Empfänger und den Zweck der Datenverarbeitung und ggf. ein Recht auf Berichtigung oder Löschung dieser Daten."
   },
   "ResumePage": {
+    "title": "Lebenslauf",
     "downloadPdf": "PDF herunterladen",
     "resumeFilename": "Lebenslauf_{name}",
     "home": "Startseite",

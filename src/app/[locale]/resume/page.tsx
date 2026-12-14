@@ -9,9 +9,38 @@ import { ResumeCard } from "@/components/resume/ResumeCard";
 
 const data = resumeData as unknown as ResumeData;
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "ResumePage" });
+  const title = t("title");
   return {
-    title: `Resume - ${data.basics.name}`,
+    title,
+    description: title,
+    robots: {
+      index: false,
+      follow: true,
+      googleBot: {
+        index: false,
+        follow: true,
+      },
+    },
+    openGraph: {
+      title,
+      description: title,
+      type: "website",
+      locale,
+      images: [],
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description: title,
+      images: [],
+    },
   };
 }
 

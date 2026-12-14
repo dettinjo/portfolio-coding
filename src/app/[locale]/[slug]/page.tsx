@@ -21,6 +21,7 @@ import { LongTextRenderer } from "@/components/LongTextRenderer";
 import { AlternateLinksProvider } from "@/context/AlternateLinksProvider";
 import { SoftwareHeader } from "@/components/layout/SoftwareHeader";
 import { Footer } from "@/components/layout/Footer";
+import { ProjectViewTracker } from "@/components/analytics/ProjectViewTracker";
 
 import { fetchAllProjectSlugs } from "@/lib/data";
 import { routing } from "@/i18n/routing";
@@ -197,6 +198,7 @@ export default async function ProjectDetailPage({ params }: Props) {
   return (
     <AlternateLinksProvider value={{ alternateSlugs }}>
       <div className="relative flex min-h-dvh flex-col bg-background">
+        <ProjectViewTracker slug={slug} />
         <SoftwareHeader showNavLinks={false} />
         <main className="flex-1">
           <article className="max-w-6xl mx-auto py-12 px-6">
@@ -313,6 +315,8 @@ export default async function ProjectDetailPage({ params }: Props) {
                                 href={liveUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                data-umami-event="project_demo_clicked"
+                                data-umami-event-slug={slug}
                               >
                                 {t("live_demo_button")}
                                 <ExternalLink className="ml-2 h-4 w-4" />
@@ -325,6 +329,9 @@ export default async function ProjectDetailPage({ params }: Props) {
                                 href={repoUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                data-umami-event="social_clicked"
+                                data-umami-event-network="github"
+                                data-umami-event-location="project_detail"
                               >
                                 <Github className="mr-2 h-4 w-4" />
                                 {t("source_code_button")}

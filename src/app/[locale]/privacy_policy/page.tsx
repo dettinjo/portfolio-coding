@@ -7,7 +7,32 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "PrivacyPage" });
-  return { title: t("title") };
+  const title = t("title");
+  return {
+    title,
+    description: title,
+    robots: {
+      index: false,
+      follow: true,
+      googleBot: {
+        index: false,
+        follow: true,
+      },
+    },
+    openGraph: {
+      title,
+      description: title,
+      type: "website",
+      locale,
+      images: [],
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description: title,
+      images: [],
+    },
+  };
 }
 
 export default async function PrivacyPolicyPage({ params }: Props) {
