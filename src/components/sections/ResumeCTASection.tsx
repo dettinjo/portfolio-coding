@@ -132,7 +132,8 @@ export function ResumeCTASection() {
               ) : (
                 <a
                   href={withBasePath(`/api/resume/pdf?locale=${encodeURIComponent(locale)}`)}
-                  download
+                  target="_blank"
+                  rel="noopener noreferrer"
                   data-umami-event="resume_downloaded"
                   data-umami-event-locale={locale}
                   data-umami-event-source="cta_section"

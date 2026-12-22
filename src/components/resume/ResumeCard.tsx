@@ -143,6 +143,7 @@ export function ResumeCard({
             label={t.downloadPdf || "Download PDF"}
             filename={filename}
             pdfUrl={resolvedPdfUrl}
+            preview={resolvedPdfUrl?.includes("/api/resume/pdf")}
           />
         </div>
       )}

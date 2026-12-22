@@ -8,9 +8,11 @@ interface PrintButtonProps {
   label: string;
   filename?: string;
   pdfUrl?: string;
+  /** The PDF is served inline: open it in a new tab as a preview instead of downloading it. */
+  preview?: boolean;
 }
 
-export function PrintButton({ label, filename, pdfUrl }: PrintButtonProps) {
+export function PrintButton({ label, filename, pdfUrl, preview = false }: PrintButtonProps) {
   const locale = useLocale();
   const isStaticDemo = process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
 
@@ -33,7 +35,9 @@ export function PrintButton({ label, filename, pdfUrl }: PrintButtonProps) {
       <Button variant="outline" asChild>
         <a
           href={pdfUrl}
-          download
+          {...(preview
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : { download: true })}
           data-umami-event="resume_downloaded"
           data-umami-event-locale={locale}
           data-umami-event-source="resume_page"
