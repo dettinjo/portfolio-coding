@@ -616,6 +616,7 @@ const RESUME = {
       visible: true,
       items: [
         { id: "ed1", visible: true, institution: "TU Berlin", studyType: "M.Sc. Computer Science", area: "Distributed systems & machine learning", date: "2019 — 2021" },
+        { id: "ed1-exchange", visible: true, exchangeOf: "ed1", institution: "Nordic Technical University", date: "September, 2020 - February 2021", url: { href: "https://exchange.example.edu" } },
         { id: "ed2", visible: true, institution: "University of Freiburg", studyType: "B.Sc. Computer Science", area: "Software engineering", date: "2016 — 2019" },
       ],
     },

@@ -18,6 +18,8 @@ export interface ResumeItem {
   summary?: string;
   score?: string;
   url?: { href: string };
+  /** Id of the parent education item this exchange semester belongs to. */
+  exchangeOf?: string;
   keywords?: string[];
   name?: string;
   level?: number;

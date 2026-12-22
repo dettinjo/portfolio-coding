@@ -6,27 +6,40 @@ import { validateResumeLayout } from "./validator";
 import { saveVariant, ResumeVariant } from "./variants";
 
 let browserInstance: Browser | null = null;
+let browserLaunchPromise: Promise<Browser> | null = null;
 
 async function getBrowser(): Promise<Browser> {
   if (browserInstance && browserInstance.connected) {
     return browserInstance;
   }
 
+  if (browserLaunchPromise) {
+    return browserLaunchPromise;
+  }
+
   const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
 
-  browserInstance = await puppeteer.launch({
-    headless: true,
-    executablePath: executablePath || undefined,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-gpu",
-      "--font-render-hinting=none",
-    ],
-  });
+  browserLaunchPromise = puppeteer
+    .launch({
+      headless: true,
+      executablePath: executablePath || undefined,
+      args: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--font-render-hinting=none",
+      ],
+    })
+    .then((browser) => {
+      browserInstance = browser;
+      return browser;
+    })
+    .finally(() => {
+      browserLaunchPromise = null;
+    });
 
-  return browserInstance;
+  return browserLaunchPromise;
 }
 
 export interface PdfGenerationResult {
@@ -78,40 +91,15 @@ function countPdfPages(buffer: Buffer): number {
 }
 
 /**
- * Generates an exact single-page A4 PDF for a given resume variant.
- * Enforces pre-render and post-render single-page layout safeguards.
+ * Renders a resume page path (e.g. "/en/resume" or "/en/resume/preview/<id>?print=true")
+ * into a single-page A4 PDF buffer using headless Chromium.
+ * Enforces post-render DOM overflow and PDF page count safeguards.
  */
-export async function generateResumePdf(params: {
-  data: ResumeData;
-  company: string;
-  role: string;
-  locale?: string;
-  notes?: string;
-}): Promise<PdfGenerationResult> {
-  // 1. Pre-render Layout Safeguard
-  const validation = validateResumeLayout(params.data);
-  if (!validation.valid) {
-    throw new Error(
-      `Pre-render layout validation failed:\n- ${validation.errors.join("\n- ")}`
-    );
-  }
-
-  // 2. Persist variant so the dynamic preview route can serve it
-  const { variant } = saveVariant({
-    data: params.data,
-    company: params.company,
-    role: params.role,
-    locale: params.locale || "en",
-    notes: params.notes,
-  });
-
-  // 3. Launch Puppeteer & navigate to print view
+export async function renderResumePagePdf(pagePath: string): Promise<Buffer> {
   const port = process.env.PORT || "3000";
-  const baseUrl =
-    process.env.INTERNAL_URL ||
-    `http://127.0.0.1:${port}`;
-
-  const previewUrl = `${baseUrl}/${variant.locale}/resume/preview/${variant.id}?print=true`;
+  const baseUrl = process.env.INTERNAL_URL || `http://127.0.0.1:${port}`;
+  const normalizedPath = pagePath.startsWith("/") ? pagePath : `/${pagePath}`;
+  const targetUrl = `${baseUrl}${normalizedPath}`;
 
   const browser = await getBrowser();
   const page = await browser.newPage();
@@ -127,22 +115,26 @@ export async function generateResumePdf(params: {
     // Emulate print media for exact CSS print rules
     await page.emulateMediaType("print");
 
-    // The preview URL carries ?print=true, which makes the page call
+    // Preview URLs may carry ?print=true, which makes the page call
     // window.print() after mount (for browser users). In headless Chromium that
     // print job collides with page.pdf() ("Page is already being printed").
     await page.evaluateOnNewDocument(() => {
       window.print = () => undefined;
     });
 
-    await page.goto(previewUrl, {
+    await page.goto(targetUrl, {
       waitUntil: "networkidle0",
       timeout: 30_000,
     });
 
     await page.waitForSelector("main", { timeout: 10_000 });
 
-    // Ensure all images (including avatar) are fully decoded into memory before taking PDF snapshot
+    // Ensure webfonts and all images (including avatar) are fully loaded before taking PDF snapshot
     await page.evaluate(async () => {
+      if (document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+
       const images = Array.from(document.querySelectorAll("img"));
       await Promise.all(
         images.map((img) => {
@@ -155,7 +147,7 @@ export async function generateResumePdf(params: {
       );
     });
 
-    // 4. Post-render DOM Layout Safeguard
+    // Post-render DOM Layout Safeguard
     // Inspect actual rendered DOM heights to ensure no overflow
     const layout = await page.evaluate(() => {
       const main = document.querySelector("main");
@@ -205,7 +197,7 @@ export async function generateResumePdf(params: {
       );
     }
 
-    // 5. Generate PDF
+    // Generate PDF
     const pdfUint8 = await page.pdf({
       format: "A4",
       printBackground: true,
@@ -214,7 +206,7 @@ export async function generateResumePdf(params: {
     });
     const pdfBuffer = Buffer.from(pdfUint8);
 
-    // 6. Post-render PDF Page Count Safeguard
+    // Post-render PDF Page Count Safeguard
     const pageCount = countPdfPages(pdfBuffer);
     if (pageCount > 1) {
       throw new Error(
@@ -223,22 +215,59 @@ export async function generateResumePdf(params: {
       );
     }
 
-    // 7. Save PDF to downloads
-    const outputDir = getResumePdfOutputDir();
-    const pdfFileName = `${variant.id}.pdf`;
-    const pdfPath = path.join(outputDir, pdfFileName);
-    fs.writeFileSync(pdfPath, pdfBuffer);
-
-    const downloadUrl = `/api/resume/download/${variant.id}`;
-
-    return {
-      variant,
-      pdfPath,
-      pdfBuffer,
-      downloadUrl,
-      pageCount,
-    };
+    return pdfBuffer;
   } finally {
     await page.close().catch(() => undefined);
   }
+}
+
+/**
+ * Generates an exact single-page A4 PDF for a given resume variant.
+ * Enforces pre-render and post-render single-page layout safeguards.
+ */
+export async function generateResumePdf(params: {
+  data: ResumeData;
+  company: string;
+  role: string;
+  locale?: string;
+  notes?: string;
+}): Promise<PdfGenerationResult> {
+  // 1. Pre-render Layout Safeguard
+  const validation = validateResumeLayout(params.data);
+  if (!validation.valid) {
+    throw new Error(
+      `Pre-render layout validation failed:\n- ${validation.errors.join("\n- ")}`
+    );
+  }
+
+  // 2. Persist variant so the dynamic preview route can serve it
+  const { variant } = saveVariant({
+    data: params.data,
+    company: params.company,
+    role: params.role,
+    locale: params.locale || "en",
+    notes: params.notes,
+  });
+
+  // 3. Render PDF via Puppeteer
+  const pdfBuffer = await renderResumePagePdf(
+    `/${variant.locale}/resume/preview/${variant.id}?print=true`
+  );
+  const pageCount = countPdfPages(pdfBuffer);
+
+  // 4. Save PDF to downloads
+  const outputDir = getResumePdfOutputDir();
+  const pdfFileName = `${variant.id}.pdf`;
+  const pdfPath = path.join(outputDir, pdfFileName);
+  fs.writeFileSync(pdfPath, pdfBuffer);
+
+  const downloadUrl = `/api/resume/download/${variant.id}`;
+
+  return {
+    variant,
+    pdfPath,
+    pdfBuffer,
+    downloadUrl,
+    pageCount,
+  };
 }

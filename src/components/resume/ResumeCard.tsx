@@ -6,6 +6,12 @@ import { PrintButton } from "@/components/resume/PrintButton";
 import { ResumeData } from "@/types/resume";
 import { withBasePath } from "@/lib/basePath";
 import { siteConfig } from "@/lib/config";
+import {
+  estimateMainHeight,
+  MAX_SAFE_MAIN_HEIGHT_PX,
+  resolveEducationEntries,
+  ResumeDensity,
+} from "@/lib/resume/validator";
 
 export interface ResumeTranslations {
   downloadPdf?: string;
@@ -15,6 +21,7 @@ export interface ResumeTranslations {
   languages?: string;
   experience?: string;
   education?: string;
+  exchange?: string;
 }
 
 const DEFAULT_TRANSLATIONS: Record<string, ResumeTranslations> = {
@@ -26,6 +33,7 @@ const DEFAULT_TRANSLATIONS: Record<string, ResumeTranslations> = {
     languages: "Languages",
     experience: "Experience",
     education: "Education",
+    exchange: "Exchange",
   },
   de: {
     downloadPdf: "PDF herunterladen",
@@ -35,6 +43,7 @@ const DEFAULT_TRANSLATIONS: Record<string, ResumeTranslations> = {
     languages: "Sprachen",
     experience: "Berufserfahrung",
     education: "Ausbildung",
+    exchange: "Auslandssemester",
   },
   es: {
     downloadPdf: "Descargar PDF",
@@ -44,6 +53,7 @@ const DEFAULT_TRANSLATIONS: Record<string, ResumeTranslations> = {
     languages: "Idiomas",
     experience: "Experiencia",
     education: "Educación",
+    exchange: "Intercambio",
   },
 };
 
@@ -52,6 +62,7 @@ interface ResumeCardProps {
   locale?: string;
   translations?: ResumeTranslations;
   showDownloadButton?: boolean;
+  pdfUrl?: string;
 }
 
 export function ResumeCard({
@@ -59,6 +70,7 @@ export function ResumeCard({
   locale = "en",
   translations,
   showDownloadButton = true,
+  pdfUrl,
 }: ResumeCardProps) {
   const t = {
     ...(DEFAULT_TRANSLATIONS[locale] || DEFAULT_TRANSLATIONS.en),
@@ -84,9 +96,15 @@ export function ResumeCard({
     .filter((i) => i.visible !== false)
     .slice(0, displayLimit.experience ?? undefined);
 
-  const educationItems = (sections.education?.items ?? [])
-    .filter((i) => i.visible !== false)
-    .slice(0, displayLimit.education ?? undefined);
+  const educationEntries = resolveEducationEntries(
+    sections.education?.items,
+    displayLimit.education
+  );
+
+  const density: ResumeDensity =
+    estimateMainHeight(data, "normal") <= MAX_SAFE_MAIN_HEIGHT_PX
+      ? "normal"
+      : "compact";
 
   const skillItems = (sections.skills?.items ?? []).filter(
     (i) => i.visible !== false
@@ -109,6 +127,13 @@ export function ResumeCard({
     (basics.name || "Resume").replace(/\s+/g, "_")
   );
 
+  const isStaticExport =
+    process.env.STATIC_EXPORT === "1" ||
+    process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
+  const resolvedPdfUrl = isStaticExport
+    ? undefined
+    : (pdfUrl ?? withBasePath(`/api/resume/pdf?locale=${encodeURIComponent(locale)}`));
+
   return (
     <div className="py-12 print:p-0">
       {/* Floating Download Button - Hidden in Print */}
@@ -117,13 +142,14 @@ export function ResumeCard({
           <PrintButton
             label={t.downloadPdf || "Download PDF"}
             filename={filename}
+            pdfUrl={resolvedPdfUrl}
           />
         </div>
       )}
 
       {/* Main Page Container (A4 sized card) */}
-      <main className="w-auto md:w-[210mm] mx-4 md:mx-auto border-0 md:border border-zinc-200 dark:border-zinc-800 p-0 shadow-xl print:!shadow-none print:border-0 print:p-0 rounded-2xl print:rounded-none overflow-hidden isolate bg-white dark:bg-zinc-950 print:w-full print:h-[297mm] print:m-0 print:box-border">
-        <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] print:grid-cols-[280px_1fr] min-h-[297mm] print:min-h-[297mm] print:h-[297mm]">
+      <main className="w-auto md:w-[210mm] mx-4 md:mx-auto border-0 md:border border-zinc-200 dark:border-zinc-800 p-0 shadow-xl print:!shadow-none print:border-0 print:p-0 rounded-2xl print:rounded-none overflow-hidden isolate bg-white dark:bg-zinc-950 print:w-full print:h-[min(297mm,100vh)] print:m-0 print:box-border">
+        <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] print:grid-cols-[280px_1fr] min-h-[297mm] print:min-h-[min(297mm,100vh)] print:h-[min(297mm,100vh)]">
           {/* MOBILE HEADER: Visible only on mobile, hidden in print */}
           <div className="md:hidden print:hidden p-8 pb-8 text-zinc-900 dark:text-zinc-100">
             <h1 className="text-5xl font-extrabold tracking-tight mb-2 mt-0 leading-none">
@@ -298,9 +324,14 @@ export function ResumeCard({
                 <h2 className="text-base font-bold mb-2 uppercase tracking-wider text-zinc-900 dark:text-zinc-100 border-b pb-0.5 border-zinc-300 dark:border-zinc-800">
                   {t.experience}
                 </h2>
-                <div className="space-y-3">
+                <div className={density === "compact" ? "space-y-2" : "space-y-3"}>
                   {experienceItems.map((item) => (
-                    <ResumeEntry key={item.id} item={item} type="work" />
+                    <ResumeEntry
+                      key={item.id}
+                      item={item}
+                      type="work"
+                      density={density}
+                    />
                   ))}
                 </div>
               </section>
@@ -310,9 +341,16 @@ export function ResumeCard({
                 <h2 className="text-base font-bold mb-2 uppercase tracking-wider text-zinc-900 dark:text-zinc-100 border-b pb-0.5 border-zinc-300 dark:border-zinc-800">
                   {t.education}
                 </h2>
-                <div className="space-y-3">
-                  {educationItems.map((item) => (
-                    <ResumeEntry key={item.id} item={item} type="education" />
+                <div className={density === "compact" ? "space-y-2" : "space-y-3"}>
+                  {educationEntries.map(({ item, exchanges }) => (
+                    <ResumeEntry
+                      key={item.id}
+                      item={item}
+                      type="education"
+                      density={density}
+                      exchanges={exchanges}
+                      exchangeLabel={t.exchange || "Exchange"}
+                    />
                   ))}
                 </div>
               </section>

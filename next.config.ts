@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
             "/resume/:path*",
             "/:locale/resume",
             "/:locale/resume/:path*",
+            "/api/resume/pdf",
             "/api/resume/download/:path*",
             "/media/resume.pdf",
           ];

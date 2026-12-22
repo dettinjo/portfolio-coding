@@ -6,11 +6,13 @@ import { useTranslations, useLocale } from "next-intl";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { withBasePath } from "@/lib/basePath";
 import { Link } from "@/i18n/navigation";
 
 export function ResumeCTASection() {
   const t = useTranslations("software.ResumeCTASection");
   const locale = useLocale();
+  const isStaticDemo = process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
   const sectionRef = useRef<HTMLDivElement>(null);
   const [isActive, setIsActive] = useState(false);
 
@@ -114,21 +116,31 @@ export function ResumeCTASection() {
                 "group-data-[active=true]:hover:bg-background group-data-[active=true]:hover:text-foreground"
               )}
             >
-              {/* Opens the resume with auto-print (ResumeAutoPrint). Uses next-intl
-                  Link so the href is correct in every environment (locale prefix +
-                  static-export basePath), which a hand-built URL got wrong. */}
-              <Link
-                href={{ pathname: "/resume", query: { print: "true" } }}
-                locale={locale}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-umami-event="resume_downloaded"
-                data-umami-event-locale={locale}
-                data-umami-event-source="cta_section"
-              >
-                <Download className="h-4 w-4" />
-                {t("downloadPdf")}
-              </Link>
+              {isStaticDemo ? (
+                <Link
+                  href={{ pathname: "/resume", query: { print: "true" } }}
+                  locale={locale}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-umami-event="resume_downloaded"
+                  data-umami-event-locale={locale}
+                  data-umami-event-source="cta_section"
+                >
+                  <Download className="h-4 w-4" />
+                  {t("downloadPdf")}
+                </Link>
+              ) : (
+                <a
+                  href={withBasePath(`/api/resume/pdf?locale=${encodeURIComponent(locale)}`)}
+                  download
+                  data-umami-event="resume_downloaded"
+                  data-umami-event-locale={locale}
+                  data-umami-event-source="cta_section"
+                >
+                  <Download className="h-4 w-4" />
+                  {t("downloadPdf")}
+                </a>
+              )}
             </Button>
           </motion.div>
         </div>

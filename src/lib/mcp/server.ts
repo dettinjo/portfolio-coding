@@ -117,13 +117,13 @@ export function createResumeMcpServer(): McpServer {
       const guidelines = {
         pageFormat: "Exact Single-Page A4 (210mm x 297mm)",
         overview:
-          "Strict layout bounds are enforced to prevent content from spilling onto page 2 and to avoid CSS line-clamp truncation or margin clipping.",
+          "Strict layout bounds are enforced to prevent content from spilling onto page 2 or clipping margins. Summary and area text always wraps fully without truncation; when normal density exceeds the A4 main height budget, ResumeCard switches automatically to compact density.",
         quickReferenceDescriptionLimits: {
           resume: {
             "Work Experience Summary":
-              "Max 200 chars (recommended 120-160 chars, max 2 lines). Longer text is truncated by CSS line-clamp-2 with '...'.",
+              "Max 200 chars (recommended 120-160 chars). Wraps fully without truncation (at most ~4 lines).",
             "Education Area / Specialization":
-              "Max 90 chars (recommended 30-65 chars, max 2 lines). Longer text is truncated by line-clamp-2.",
+              "Max 90 chars (recommended 30-65 chars). Wraps fully without truncation (~2 lines). Exchange semesters attach to their parent via exchangeOf and do not count toward display.education.",
             "Basics Headline":
               "Max 55 chars (recommended 30-48 chars). Rendered with whitespace-nowrap; exceeds right page border if longer.",
             "Job Title (Position)": "Max 50 chars.",
@@ -156,10 +156,10 @@ export function createResumeMcpServer(): McpServer {
           maxSafeCoverLetterHeightPx: MAX_SAFE_COVER_LETTER_HEIGHT_PX,
         },
         enforcementMechanisms: [
-          "CSS line-clamp-2: Experience summaries and education areas exceeding 2 lines (~200 chars) are cut off with an ellipsis in PDF and web views.",
+          "Full text wrapping with automatic compact density: Work summaries (max 200 chars, up to ~4 lines) and education areas (max 90 chars, ~2 lines) are never truncated. If normal density exceeds 1075px, ResumeCard automatically renders in compact density.",
           "CSS whitespace-nowrap: Headlines exceeding 55 characters clip past the right content boundary.",
           "Sidebar width budget (182px net): Skill and language names fit within the single-column sidebar without proficiency bars.",
-          "Height budget validation: Total page vertical height is monitored against 980px (main column) and 950px (sidebar) to guarantee an exact 1-page PDF.",
+          `Height budget validation: Total page vertical height is validated against ${MAX_SAFE_MAIN_HEIGHT_PX}px (main column, compact fallback) and ${MAX_SAFE_SIDEBAR_HEIGHT_PX}px (sidebar) to guarantee an exact 1-page PDF.`,
         ],
       };
 
@@ -582,7 +582,7 @@ export function createResumeMcpServer(): McpServer {
                   documentType: "resume",
                   title: "Official Resume (Live Website)",
                   previewUrl: `${baseUrl}/en/resume`,
-                  downloadUrl: `${baseUrl}/en/resume?print=true`,
+                  downloadUrl: `${baseUrl}/api/resume/pdf?locale=en`,
                 },
                 null,
                 2
@@ -727,8 +727,8 @@ Instructions:
 1. ALWAYS call 'get_official_resume' FIRST to fetch my official CV JSON and get a complete overview of my verified profile, work history, education, and skills. Use this official data as the foundation to adapt.
 2. Call 'get_layout_guidelines' to review the strict single-page A4 constraints and description size restrictions.
 3. Select the 4 to 6 most relevant skills and order them by importance for this role. Each skill name must be ≤ 24 characters to fit beside the proficiency bar in the 182px sidebar.
-4. Select 3 to 4 relevant work experiences. Tailor each summary to strictly ≤ 200 characters (recommended 120–160 chars / 2 lines). NOTE: CSS line-clamp-2 strictly truncates any text beyond 200 characters with an ellipsis (...).
-5. For education (max 2 items), ensure degree/area descriptions are ≤ 90 characters (recommended 30–65 chars).
+4. Select 3 to 4 relevant work experiences. Tailor each summary to strictly ≤ 200 characters (recommended 120–160 chars). Text wraps fully without truncation (at most ~4 lines); compact density activates automatically if needed to keep one A4 page.
+5. For education (max 2 parent items), ensure degree/area descriptions are ≤ 90 characters (recommended 30–65 chars). Exchange semesters link to their parent via \`exchangeOf\` and do not count toward \`display.education\`.
 6. Ensure basics.headline is concise (maximum 55 characters, recommended 30–48 chars) matching the target role; rendered with whitespace-nowrap.
 7. Run 'validate_resume_layout' on your modified JSON to ensure it satisfies all description bounds and height budgets without spilling onto page 2.
 8. Finally, call 'generate_tailored_resume' to generate the pixel-perfect A4 PDF and provide me with the download link and preview URL.`,

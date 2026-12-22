@@ -46,6 +46,7 @@ interface CoverLetterCardProps {
   data: CoverLetterData;
   locale?: string;
   showDownloadButton?: boolean;
+  pdfUrl?: string;
 }
 
 /**
@@ -80,6 +81,7 @@ export function CoverLetterCard({
   data,
   locale = "en",
   showDownloadButton = true,
+  pdfUrl,
 }: CoverLetterCardProps) {
   const t = DEFAULT_TRANSLATIONS[locale] || DEFAULT_TRANSLATIONS.en;
   const { basics, profiles, recipient, position, content } = data;
@@ -147,18 +149,27 @@ export function CoverLetterCard({
 
   const safeFilename = `Cover_Letter_${(basics?.name || "Candidate").replace(/\s+/g, "_")}_${(recipient?.company || position?.title || "Application").replace(/\s+/g, "_")}`;
 
+  const isStaticExport =
+    process.env.STATIC_EXPORT === "1" ||
+    process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
+  const resolvedPdfUrl = isStaticExport ? undefined : pdfUrl;
+
   return (
     <div className="py-12 print:p-0">
       {/* Floating Download Button - Hidden in Print */}
       {showDownloadButton && (
         <div className="fixed bottom-8 right-8 z-50 print:hidden">
-          <PrintButton label="Download PDF" filename={safeFilename} />
+          <PrintButton
+            label={t.downloadPdf || "Download PDF"}
+            filename={safeFilename}
+            pdfUrl={resolvedPdfUrl}
+          />
         </div>
       )}
 
       {/* Main Page Container (A4 sized card matching Resume design) */}
-      <main className="w-auto md:w-[210mm] mx-4 md:mx-auto border-0 md:border border-zinc-200 dark:border-zinc-800 p-0 shadow-xl print:!shadow-none print:border-0 print:p-0 rounded-2xl print:rounded-none overflow-hidden isolate bg-white dark:bg-zinc-950 print:w-full print:h-[297mm] print:m-0 print:box-border">
-        <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] print:grid-cols-[280px_1fr] min-h-[297mm] print:min-h-[297mm] print:h-[297mm]">
+      <main className="w-auto md:w-[210mm] mx-4 md:mx-auto border-0 md:border border-zinc-200 dark:border-zinc-800 p-0 shadow-xl print:!shadow-none print:border-0 print:p-0 rounded-2xl print:rounded-none overflow-hidden isolate bg-white dark:bg-zinc-950 print:w-full print:h-[min(297mm,100vh)] print:m-0 print:box-border">
+        <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] print:grid-cols-[280px_1fr] min-h-[297mm] print:min-h-[min(297mm,100vh)] print:h-[min(297mm,100vh)]">
           {/* MOBILE HEADER: Visible only on mobile, hidden in print */}
           <div className="md:hidden print:hidden p-8 pb-4 text-zinc-900 dark:text-zinc-100">
             {basics?.name && (

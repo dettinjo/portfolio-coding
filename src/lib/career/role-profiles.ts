@@ -114,12 +114,19 @@ export function buildRoleResume(cfg: RoleProfileConfig, projects: CareerProject[
     });
 
   const eduVisible = (s.education?.items ?? []).filter((i) => i.visible !== false);
-  const education = (cfg.education?.length
+  const eduParents = eduVisible.filter((e) => !e.exchangeOf?.trim());
+  const eduExchanges = eduVisible.filter((e) => Boolean(e.exchangeOf?.trim()));
+  const pickedParents = (cfg.education?.length
     ? cfg.education
-        .map((id) => eduVisible.find((e) => e.id === id))
+        .map((id) => eduParents.find((e) => e.id === id))
         .filter((e): e is ResumeItem => Boolean(e))
-    : eduVisible
+    : eduParents
   ).slice(0, MAX_EDUCATION);
+  const pickedParentIds = new Set(pickedParents.map((e) => e.id));
+  const pickedExchanges = eduExchanges.filter((e) =>
+    pickedParentIds.has(e.exchangeOf!.trim())
+  );
+  const education = [...pickedParents, ...pickedExchanges];
 
   const skills: ResumeItem[] = cfg.skills.length
     ? cfg.skills.slice(0, MAX_SKILLS).map((sk, i) => ({
@@ -134,7 +141,7 @@ export function buildRoleResume(cfg: RoleProfileConfig, projects: CareerProject[
 
   return {
     basics: { ...master.basics, headline: cfg.headline },
-    display: { experience: experience.length, education: education.length },
+    display: { experience: experience.length, education: pickedParents.length },
     sections: {
       summary: { ...s.summary, content: asHtml(cfg.positioning) },
       experience: { ...s.experience, visible: true, items: experience },
