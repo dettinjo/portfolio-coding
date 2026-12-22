@@ -6,6 +6,12 @@ import { PrintButton } from "@/components/resume/PrintButton";
 import { ResumeData } from "@/types/resume";
 import { withBasePath } from "@/lib/basePath";
 import { siteConfig } from "@/lib/config";
+import {
+  estimateMainHeight,
+  MAX_SAFE_MAIN_HEIGHT_PX,
+  resolveEducationEntries,
+  ResumeDensity,
+} from "@/lib/resume/validator";
 
 export interface ResumeTranslations {
   downloadPdf?: string;
@@ -15,6 +21,7 @@ export interface ResumeTranslations {
   languages?: string;
   experience?: string;
   education?: string;
+  exchange?: string;
 }
 
 const DEFAULT_TRANSLATIONS: Record<string, ResumeTranslations> = {
@@ -26,6 +33,7 @@ const DEFAULT_TRANSLATIONS: Record<string, ResumeTranslations> = {
     languages: "Languages",
     experience: "Experience",
     education: "Education",
+    exchange: "Exchange",
   },
   de: {
     downloadPdf: "PDF herunterladen",
@@ -35,6 +43,7 @@ const DEFAULT_TRANSLATIONS: Record<string, ResumeTranslations> = {
     languages: "Sprachen",
     experience: "Berufserfahrung",
     education: "Ausbildung",
+    exchange: "Auslandssemester",
   },
   es: {
     downloadPdf: "Descargar PDF",
@@ -44,6 +53,7 @@ const DEFAULT_TRANSLATIONS: Record<string, ResumeTranslations> = {
     languages: "Idiomas",
     experience: "Experiencia",
     education: "Educación",
+    exchange: "Intercambio",
   },
 };
 
@@ -84,9 +94,15 @@ export function ResumeCard({
     .filter((i) => i.visible !== false)
     .slice(0, displayLimit.experience ?? undefined);
 
-  const educationItems = (sections.education?.items ?? [])
-    .filter((i) => i.visible !== false)
-    .slice(0, displayLimit.education ?? undefined);
+  const educationEntries = resolveEducationEntries(
+    sections.education?.items,
+    displayLimit.education
+  );
+
+  const density: ResumeDensity =
+    estimateMainHeight(data, "normal") <= MAX_SAFE_MAIN_HEIGHT_PX
+      ? "normal"
+      : "compact";
 
   const skillItems = (sections.skills?.items ?? []).filter(
     (i) => i.visible !== false
@@ -298,9 +314,14 @@ export function ResumeCard({
                 <h2 className="text-base font-bold mb-2 uppercase tracking-wider text-zinc-900 dark:text-zinc-100 border-b pb-0.5 border-zinc-300 dark:border-zinc-800">
                   {t.experience}
                 </h2>
-                <div className="space-y-3">
+                <div className={density === "compact" ? "space-y-2" : "space-y-3"}>
                   {experienceItems.map((item) => (
-                    <ResumeEntry key={item.id} item={item} type="work" />
+                    <ResumeEntry
+                      key={item.id}
+                      item={item}
+                      type="work"
+                      density={density}
+                    />
                   ))}
                 </div>
               </section>
@@ -310,9 +331,16 @@ export function ResumeCard({
                 <h2 className="text-base font-bold mb-2 uppercase tracking-wider text-zinc-900 dark:text-zinc-100 border-b pb-0.5 border-zinc-300 dark:border-zinc-800">
                   {t.education}
                 </h2>
-                <div className="space-y-3">
-                  {educationItems.map((item) => (
-                    <ResumeEntry key={item.id} item={item} type="education" />
+                <div className={density === "compact" ? "space-y-2" : "space-y-3"}>
+                  {educationEntries.map(({ item, exchanges }) => (
+                    <ResumeEntry
+                      key={item.id}
+                      item={item}
+                      type="education"
+                      density={density}
+                      exchanges={exchanges}
+                      exchangeLabel={t.exchange || "Exchange"}
+                    />
                   ))}
                 </div>
               </section>

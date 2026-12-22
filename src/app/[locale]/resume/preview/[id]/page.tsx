@@ -70,6 +70,7 @@ export default async function ResumeVariantPreviewPage({
     languages: t("languages"),
     experience: t("experience"),
     education: t("education"),
+    exchange: t("exchange"),
   };
 
   return (

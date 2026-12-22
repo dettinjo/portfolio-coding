@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ResumeData } from "@/types/resume";
+import { ResumeData, ResumeItem } from "@/types/resume";
 
 // ─── ZOD SCHEMAS ─────────────────────────────────────────────────────────────
 
@@ -19,6 +19,7 @@ export const ResumeItemSchema = z.object({
   summary: z.string().optional(),
   score: z.string().optional(),
   url: ResumeUrlSchema.optional(),
+  exchangeOf: z.string().optional(),
   keywords: z.array(z.string()).optional(),
   name: z.string().optional(),
   level: z.number().int().min(1).max(5).optional(),
@@ -69,9 +70,214 @@ export const ResumeDataSchema = z.object({
 // ─── LAYOUT SAFEGUARDS & BUDGET CALCULATION ───────────────────────────────────
 
 // Total A4 page height at 96 DPI is 1123px.
-// Safe content budget allowing padding, margins and print headers/footers:
-export const MAX_SAFE_MAIN_HEIGHT_PX = 980;
+// Subtracting 48px vertical print padding (24px top + 24px bottom) leaves 1075px:
+export const MAX_SAFE_MAIN_HEIGHT_PX = 1075;
 export const MAX_SAFE_SIDEBAR_HEIGHT_PX = 950;
+
+export type ResumeDensity = "normal" | "compact";
+
+export interface ResolvedEducationEntry {
+  item: ResumeItem;
+  exchanges: ResumeItem[];
+}
+
+/**
+ * Splits visible education items into parent entries and attached exchange
+ * semesters (items carrying `exchangeOf` pointing to a parent item's `id`).
+ * Exchanges whose parent is missing, hidden, or excluded by `limit` are omitted.
+ */
+export function resolveEducationEntries(
+  items: ResumeItem[] | undefined,
+  limit?: number
+): ResolvedEducationEntry[] {
+  const visible = (items ?? []).filter((i) => i.visible !== false);
+  const parents: ResumeItem[] = [];
+  const exchangesByParent = new Map<string, ResumeItem[]>();
+
+  for (const item of visible) {
+    const parentId = item.exchangeOf?.trim();
+    if (parentId) {
+      const list = exchangesByParent.get(parentId);
+      if (list) {
+        list.push(item);
+      } else {
+        exchangesByParent.set(parentId, [item]);
+      }
+    } else {
+      parents.push(item);
+    }
+  }
+
+  const selectedParents = limit !== undefined ? parents.slice(0, limit) : parents;
+  return selectedParents.map((parent) => ({
+    item: parent,
+    exchanges: exchangesByParent.get(parent.id) ?? [],
+  }));
+}
+
+const MONTH_ABBR: Record<string, string> = {
+  january: "Jan",
+  jan: "Jan",
+  february: "Feb",
+  feb: "Feb",
+  march: "Mar",
+  mar: "Mar",
+  april: "Apr",
+  apr: "Apr",
+  may: "May",
+  june: "Jun",
+  jun: "Jun",
+  july: "Jul",
+  jul: "Jul",
+  august: "Aug",
+  aug: "Aug",
+  september: "Sep",
+  sept: "Sep",
+  sep: "Sep",
+  october: "Oct",
+  oct: "Oct",
+  november: "Nov",
+  nov: "Nov",
+  december: "Dec",
+  dec: "Dec",
+};
+
+function parseMonth(token: string): string | null {
+  const cleaned = token.toLowerCase().replace(/[.,]/g, "").trim();
+  return MONTH_ABBR[cleaned] ?? null;
+}
+
+/**
+ * Formats English month/year date strings into compact exchange badges:
+ * - `September, 2025 - February 2026` → `Sep 2025 – Feb 2026`
+ * - `August, 2021 – December, 2021`   → `Aug – Dec 2021`
+ * - `August – December 2021`          → `Aug – Dec 2021`
+ * Returns unparseable input unchanged.
+ */
+export function formatCompactDate(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return raw;
+
+  const rangeMatch = trimmed.match(
+    /^([A-Za-z]+\.?)(?:,?\s+(\d{4}))?\s*[-–—]\s*([A-Za-z]+\.?),?\s+(\d{4})$/
+  );
+  if (rangeMatch) {
+    const startMonth = parseMonth(rangeMatch[1]);
+    const startYear = rangeMatch[2];
+    const endMonth = parseMonth(rangeMatch[3]);
+    const endYear = rangeMatch[4];
+    if (startMonth && endMonth) {
+      if (!startYear || startYear === endYear) {
+        return startMonth === endMonth
+          ? `${startMonth} ${endYear}`
+          : `${startMonth} – ${endMonth} ${endYear}`;
+      }
+      return `${startMonth} ${startYear} – ${endMonth} ${endYear}`;
+    }
+    return raw;
+  }
+
+  const singleMatch = trimmed.match(/^([A-Za-z]+\.?),?\s+(\d{4})$/);
+  if (singleMatch) {
+    const month = parseMonth(singleMatch[1]);
+    if (month) return `${month} ${singleMatch[2]}`;
+  }
+
+  return raw;
+}
+
+const HEIGHT_METRICS: Record<
+  ResumeDensity,
+  {
+    header: number;
+    sectionHeaders: number;
+    date: number;
+    orgLine: number;
+    orgCharsPerLine: number;
+    title: number;
+    textLine: number;
+    textCharsPerLine: number;
+    gap: number;
+    exchange: number;
+  }
+> = {
+  normal: {
+    header: 100,
+    sectionHeaders: 2 * 36 + 16,
+    date: 20,
+    orgLine: 23,
+    orgCharsPerLine: 42,
+    title: 24,
+    textLine: 23,
+    textCharsPerLine: 58,
+    gap: 12,
+    exchange: 20,
+  },
+  compact: {
+    header: 100,
+    sectionHeaders: 2 * 36 + 16,
+    date: 18,
+    orgLine: 22,
+    orgCharsPerLine: 42,
+    title: 22,
+    textLine: 18,
+    textCharsPerLine: 62,
+    gap: 8,
+    exchange: 16,
+  },
+};
+
+function countWrappedLines(text: string | undefined, charsPerLine: number): number {
+  if (!text) return 0;
+  const clean = text.replace(/<[^>]*>/g, "").trim();
+  if (!clean) return 0;
+  return Math.ceil(clean.length / charsPerLine);
+}
+
+/**
+ * Estimates the rendered height (px) of the right-hand main column for the
+ * given density using calibrated typography and wrapping metrics.
+ */
+export function estimateMainHeight(
+  data: ResumeData,
+  density: ResumeDensity = "normal"
+): number {
+  const m = HEIGHT_METRICS[density];
+  const display = data.display ?? {};
+
+  const experienceItems = (data.sections.experience?.items ?? [])
+    .filter((i) => i.visible !== false)
+    .slice(0, display.experience ?? undefined);
+
+  const educationEntries = resolveEducationEntries(
+    data.sections.education?.items,
+    display.education
+  );
+
+  const expHeight = experienceItems.reduce((sum, item) => {
+    const orgLines = Math.max(1, countWrappedLines(item.company, m.orgCharsPerLine));
+    const summaryLines = countWrappedLines(item.summary, m.textCharsPerLine);
+    return sum + m.date + orgLines * m.orgLine + m.title + summaryLines * m.textLine + m.gap;
+  }, 0);
+
+  const eduHeight = educationEntries.reduce((sum, { item, exchanges }) => {
+    const orgLines = Math.max(1, countWrappedLines(item.institution, m.orgCharsPerLine));
+    const areaLines = countWrappedLines(item.area, m.textCharsPerLine);
+    const summaryLines = countWrappedLines(item.summary, m.textCharsPerLine);
+    return (
+      sum +
+      m.date +
+      orgLines * m.orgLine +
+      m.title +
+      areaLines * m.textLine +
+      summaryLines * m.textLine +
+      exchanges.length * m.exchange +
+      m.gap
+    );
+  }, 0);
+
+  return m.header + m.sectionHeaders + expHeight + eduHeight;
+}
 
 export interface ResumeLayoutRestrictions {
   pageFormat: string;
@@ -135,12 +341,12 @@ export const RESUME_LAYOUT_RESTRICTIONS: ResumeLayoutRestrictions = {
       minItems: 1,
       summaryMaxChars: 200,
       summaryRecommendedChars: "120-160",
-      summaryMaxLines: 2,
+      summaryMaxLines: 4,
       positionMaxChars: 50,
       companyMaxChars: 50,
       dateMaxChars: 30,
       rationale:
-        "The right column content width is ~500px. Experience summaries are styled with CSS line-clamp-2 (~2 lines @ 14px font, ~68 chars/line). Any description exceeding 200 characters is automatically truncated with an ellipsis (...) in print and web views, losing content.",
+        "Experience summaries wrap fully without truncation. Max 200 characters fits in at most ~4 lines; if normal density exceeds 1075px, the CV switches automatically to compact density.",
     },
     education: {
       maxItems: 2,
@@ -153,7 +359,7 @@ export const RESUME_LAYOUT_RESTRICTIONS: ResumeLayoutRestrictions = {
       scoreMaxChars: 20,
       dateMaxChars: 30,
       rationale:
-        "Specialization/area descriptions are styled with line-clamp-2. Max 90 characters fits within 1-2 lines without eating vertical space needed for experience entries.",
+        "Specialization/area descriptions wrap fully without truncation. Max 90 characters fits within ~2 lines without eating vertical space needed for experience entries. Exchange semesters attach via exchangeOf without counting toward display.education.",
     },
     basics: {
       headlineMaxChars: 55,
@@ -195,6 +401,7 @@ export interface LayoutValidationResult {
     estimatedMainHeightPx: number;
     estimatedSidebarHeightPx: number;
     maxSafeHeightPx: number;
+    density: ResumeDensity;
     experienceCount: number;
     educationCount: number;
     skillCount: number;
@@ -226,6 +433,7 @@ export function validateResumeLayout(raw: unknown): LayoutValidationResult {
         estimatedMainHeightPx: 0,
         estimatedSidebarHeightPx: 0,
         maxSafeHeightPx: MAX_SAFE_MAIN_HEIGHT_PX,
+        density: "normal",
         experienceCount: 0,
         educationCount: 0,
         skillCount: 0,
@@ -259,9 +467,11 @@ export function validateResumeLayout(raw: unknown): LayoutValidationResult {
   const activeExpLimit = display.experience ?? visibleExperiences.length;
   const renderedExperiences = visibleExperiences.slice(0, activeExpLimit);
 
-  const visibleEducations = data.sections.education.items.filter((i) => i.visible);
-  const activeEduLimit = display.education ?? visibleEducations.length;
-  const renderedEducations = visibleEducations.slice(0, activeEduLimit);
+  const renderedEducationEntries = resolveEducationEntries(
+    data.sections.education.items,
+    display.education
+  );
+  const renderedEducations = renderedEducationEntries.map((entry) => entry.item);
 
   const renderedSkills = data.sections.skills.items.filter((i) => i.visible);
   const renderedLanguages = data.sections.languages.items.filter((i) => i.visible);
@@ -314,18 +524,18 @@ export function validateResumeLayout(raw: unknown): LayoutValidationResult {
       const cleanSummary = exp.summary.replace(/<[^>]*>/g, "").trim();
       if (cleanSummary.length > 200) {
         errors.push(
-          `Experience #${idx + 1} (${exp.company}): summary is ${cleanSummary.length} chars (maximum 200 chars allowed, max 2 lines). Longer summaries will be truncated by CSS line-clamp-2 with '...' or cause page overflow.`
+          `Experience #${idx + 1} (${exp.company}): summary is ${cleanSummary.length} chars (maximum 200 chars allowed, wraps to at most ~4 lines). Longer summaries risk overflowing the single-page A4 layout.`
         );
       } else if (cleanSummary.length > 160) {
         warnings.push(
-          `Experience #${idx + 1} (${exp.company}): summary is ${cleanSummary.length} chars (recommended 120-160 chars for optimal 2-line presentation).`
+          `Experience #${idx + 1} (${exp.company}): summary is ${cleanSummary.length} chars (recommended 120-160 chars; text wraps to at most ~4 lines without truncation).`
         );
       }
     }
   });
 
-  // 5. Character Length & Line-Clamp Guards on Education descriptions & titles
-  renderedEducations.forEach((edu, idx) => {
+  // 5. Character Length Guards on Education descriptions, titles & attached exchanges
+  renderedEducationEntries.forEach(({ item: edu, exchanges }, idx) => {
     if (edu.institution && edu.institution.length > 55) {
       errors.push(`Education #${idx + 1} institution '${edu.institution}' is too long (${edu.institution.length} chars, maximum 55 chars).`);
     }
@@ -336,7 +546,7 @@ export function validateResumeLayout(raw: unknown): LayoutValidationResult {
       const cleanArea = edu.area.replace(/<[^>]*>/g, "").trim();
       if (cleanArea.length > 90) {
         errors.push(
-          `Education #${idx + 1} (${edu.institution || "item"}): area/specialization is ${cleanArea.length} chars (maximum 90 chars allowed). Longer descriptions will be truncated by CSS line-clamp-2.`
+          `Education #${idx + 1} (${edu.institution || "item"}): area/specialization is ${cleanArea.length} chars (maximum 90 chars allowed).`
         );
       } else if (cleanArea.length > 65) {
         warnings.push(
@@ -344,6 +554,13 @@ export function validateResumeLayout(raw: unknown): LayoutValidationResult {
         );
       }
     }
+    exchanges.forEach((ex, exIdx) => {
+      if (ex.institution && ex.institution.length > 55) {
+        errors.push(
+          `Education #${idx + 1} exchange #${exIdx + 1} institution '${ex.institution}' is too long (${ex.institution.length} chars, maximum 55 chars).`
+        );
+      }
+    });
   });
 
   // 6. Guards on Skills & Languages (Sidebar width is 182px net)
@@ -363,24 +580,25 @@ export function validateResumeLayout(raw: unknown): LayoutValidationResult {
     }
   });
 
-  // 7. Height Budget Calculation
-  // Right Column (Main content):
-  // Header: Name (48px) + Headline (28px) + margins (24px) = ~100px
-  // Section Headers: 2 * 36px = 72px
-  // Experience items: each has ~36px (date+org) + ~24px (title) + ~40px (2-line summary) + 12px (gap) = ~112px
-  // Education items: each has ~36px (date+inst) + ~24px (degree) + ~20px (area) + 12px (gap) = ~92px
-  const headerHeight = 100;
-  const sectionHeadersHeight = 72;
-  const expHeight = renderedExperiences.reduce((sum, item) => {
-    const hasSummary = Boolean(item.summary && item.summary.trim().length > 0);
-    return sum + 60 + (hasSummary ? 44 : 0) + 12;
-  }, 0);
-  const eduHeight = renderedEducations.reduce((sum, item) => {
-    const hasArea = Boolean(item.area && item.area.trim().length > 0);
-    return sum + 60 + (hasArea ? 22 : 0) + 12;
-  }, 0);
+  // 7. Height Budget Calculation (shared estimator with automatic compact fallback)
+  const normalHeight = estimateMainHeight(data, "normal");
+  let density: ResumeDensity = "normal";
+  let estimatedMainHeightPx = normalHeight;
 
-  const estimatedMainHeightPx = headerHeight + sectionHeadersHeight + expHeight + eduHeight;
+  if (normalHeight > MAX_SAFE_MAIN_HEIGHT_PX) {
+    const compactHeight = estimateMainHeight(data, "compact");
+    density = "compact";
+    estimatedMainHeightPx = compactHeight;
+    if (compactHeight > MAX_SAFE_MAIN_HEIGHT_PX) {
+      errors.push(
+        `Total main column height exceeds single-page A4 threshold (${MAX_SAFE_MAIN_HEIGHT_PX}px) in both normal (${normalHeight}px) and compact (${compactHeight}px) densities. Reduce experience count or trim summaries.`
+      );
+    } else {
+      warnings.push(
+        `Normal density main column height (${normalHeight}px) exceeds ${MAX_SAFE_MAIN_HEIGHT_PX}px; compact density (${compactHeight}px) will be used automatically to fit one A4 page.`
+      );
+    }
+  }
 
   // Left Column (Sidebar):
   // Avatar: 176px + margins (24px) = 200px
@@ -392,12 +610,6 @@ export function validateResumeLayout(raw: unknown): LayoutValidationResult {
   const skillsHeight = 30 + renderedSkills.length * 24;
   const languagesHeight = 30 + renderedLanguages.length * 24;
   const estimatedSidebarHeightPx = sidebarBase + skillsHeight + languagesHeight;
-
-  if (estimatedMainHeightPx > MAX_SAFE_MAIN_HEIGHT_PX) {
-    errors.push(
-      `Total main column height (${estimatedMainHeightPx}px) exceeds safe single-page threshold (${MAX_SAFE_MAIN_HEIGHT_PX}px). Reduce experience count or trim summaries.`
-    );
-  }
 
   if (estimatedSidebarHeightPx > MAX_SAFE_SIDEBAR_HEIGHT_PX) {
     errors.push(
@@ -414,6 +626,7 @@ export function validateResumeLayout(raw: unknown): LayoutValidationResult {
       estimatedMainHeightPx,
       estimatedSidebarHeightPx,
       maxSafeHeightPx: MAX_SAFE_MAIN_HEIGHT_PX,
+      density,
       experienceCount: renderedExperiences.length,
       educationCount: renderedEducations.length,
       skillCount: renderedSkills.length,
