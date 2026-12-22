@@ -6,6 +6,7 @@ import { UtilityHeader } from "@/components/layout/UtilityHeader";
 import { ResumeAutoPrint } from "@/components/resume/ResumeAutoPrint";
 import { ResumeCard } from "@/components/resume/ResumeCard";
 import { getVariant } from "@/lib/resume/variants";
+import { withBasePath } from "@/lib/basePath";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +75,7 @@ export default async function ResumeVariantPreviewPage({
   };
 
   return (
-    <div className="min-h-screen bg-background/90 print:bg-background print:min-h-screen print:w-full print:p-0 print:box-border print:overflow-hidden">
+    <div className="min-h-screen bg-background/90 print:bg-background print:min-h-0 print:h-[min(297mm,100vh)] print:w-full print:p-0 print:box-border print:overflow-hidden">
       <Suspense fallback={null}>
         <ResumeAutoPrint />
       </Suspense>
@@ -94,6 +95,7 @@ export default async function ResumeVariantPreviewPage({
         locale={variant.locale || locale}
         translations={translations}
         showDownloadButton={true}
+        pdfUrl={withBasePath(`/api/resume/download/${encodeURIComponent(variant.id)}`)}
       />
     </div>
   );

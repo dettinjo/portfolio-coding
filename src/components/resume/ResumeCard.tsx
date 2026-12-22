@@ -62,6 +62,7 @@ interface ResumeCardProps {
   locale?: string;
   translations?: ResumeTranslations;
   showDownloadButton?: boolean;
+  pdfUrl?: string;
 }
 
 export function ResumeCard({
@@ -69,6 +70,7 @@ export function ResumeCard({
   locale = "en",
   translations,
   showDownloadButton = true,
+  pdfUrl,
 }: ResumeCardProps) {
   const t = {
     ...(DEFAULT_TRANSLATIONS[locale] || DEFAULT_TRANSLATIONS.en),
@@ -125,6 +127,13 @@ export function ResumeCard({
     (basics.name || "Resume").replace(/\s+/g, "_")
   );
 
+  const isStaticExport =
+    process.env.STATIC_EXPORT === "1" ||
+    process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
+  const resolvedPdfUrl = isStaticExport
+    ? undefined
+    : (pdfUrl ?? withBasePath(`/api/resume/pdf?locale=${encodeURIComponent(locale)}`));
+
   return (
     <div className="py-12 print:p-0">
       {/* Floating Download Button - Hidden in Print */}
@@ -133,13 +142,14 @@ export function ResumeCard({
           <PrintButton
             label={t.downloadPdf || "Download PDF"}
             filename={filename}
+            pdfUrl={resolvedPdfUrl}
           />
         </div>
       )}
 
       {/* Main Page Container (A4 sized card) */}
-      <main className="w-auto md:w-[210mm] mx-4 md:mx-auto border-0 md:border border-zinc-200 dark:border-zinc-800 p-0 shadow-xl print:!shadow-none print:border-0 print:p-0 rounded-2xl print:rounded-none overflow-hidden isolate bg-white dark:bg-zinc-950 print:w-full print:h-[297mm] print:m-0 print:box-border">
-        <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] print:grid-cols-[280px_1fr] min-h-[297mm] print:min-h-[297mm] print:h-[297mm]">
+      <main className="w-auto md:w-[210mm] mx-4 md:mx-auto border-0 md:border border-zinc-200 dark:border-zinc-800 p-0 shadow-xl print:!shadow-none print:border-0 print:p-0 rounded-2xl print:rounded-none overflow-hidden isolate bg-white dark:bg-zinc-950 print:w-full print:h-[min(297mm,100vh)] print:m-0 print:box-border">
+        <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] print:grid-cols-[280px_1fr] min-h-[297mm] print:min-h-[min(297mm,100vh)] print:h-[min(297mm,100vh)]">
           {/* MOBILE HEADER: Visible only on mobile, hidden in print */}
           <div className="md:hidden print:hidden p-8 pb-8 text-zinc-900 dark:text-zinc-100">
             <h1 className="text-5xl font-extrabold tracking-tight mb-2 mt-0 leading-none">

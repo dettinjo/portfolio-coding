@@ -582,7 +582,7 @@ export function createResumeMcpServer(): McpServer {
                   documentType: "resume",
                   title: "Official Resume (Live Website)",
                   previewUrl: `${baseUrl}/en/resume`,
-                  downloadUrl: `${baseUrl}/en/resume?print=true`,
+                  downloadUrl: `${baseUrl}/api/resume/pdf?locale=en`,
                 },
                 null,
                 2

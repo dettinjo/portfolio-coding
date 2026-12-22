@@ -7,10 +7,12 @@ import { Download } from "lucide-react";
 interface PrintButtonProps {
   label: string;
   filename?: string;
+  pdfUrl?: string;
 }
 
-export function PrintButton({ label, filename }: PrintButtonProps) {
+export function PrintButton({ label, filename, pdfUrl }: PrintButtonProps) {
   const locale = useLocale();
+  const isStaticDemo = process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
 
   const handlePrint = () => {
     if (typeof window !== "undefined") {
@@ -25,6 +27,23 @@ export function PrintButton({ label, filename }: PrintButtonProps) {
       }
     }
   };
+
+  if (pdfUrl && !isStaticDemo) {
+    return (
+      <Button variant="outline" asChild>
+        <a
+          href={pdfUrl}
+          download
+          data-umami-event="resume_downloaded"
+          data-umami-event-locale={locale}
+          data-umami-event-source="resume_page"
+        >
+          <Download className="mr-2 h-4 w-4" />
+          {label}
+        </a>
+      </Button>
+    );
+  }
 
   return (
     <Button

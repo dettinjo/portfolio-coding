@@ -6,6 +6,7 @@ import resumeData from "@/data/resume.json";
 import { ResumeData } from "@/types/resume";
 import { ResumeAutoPrint } from "@/components/resume/ResumeAutoPrint";
 import { ResumeCard } from "@/components/resume/ResumeCard";
+import { withBasePath } from "@/lib/basePath";
 
 const data = resumeData as unknown as ResumeData;
 
@@ -67,7 +68,7 @@ export default async function ResumePage({
   };
 
   return (
-    <div className="min-h-screen bg-background/90 print:bg-background print:min-h-screen print:w-full print:p-0 print:box-border print:overflow-hidden">
+    <div className="min-h-screen bg-background/90 print:bg-background print:min-h-0 print:h-[min(297mm,100vh)] print:w-full print:p-0 print:box-border print:overflow-hidden">
       {/* Auto-triggers window.print() when opened with ?print=true (client-side). */}
       <Suspense fallback={null}>
         <ResumeAutoPrint />
@@ -81,6 +82,7 @@ export default async function ResumePage({
         locale={locale}
         translations={translations}
         showDownloadButton={true}
+        pdfUrl={withBasePath(`/api/resume/pdf?locale=${encodeURIComponent(locale)}`)}
       />
     </div>
   );

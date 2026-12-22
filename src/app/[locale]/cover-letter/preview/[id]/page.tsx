@@ -6,6 +6,7 @@ import { UtilityHeader } from "@/components/layout/UtilityHeader";
 import { ResumeAutoPrint } from "@/components/resume/ResumeAutoPrint";
 import { CoverLetterCard } from "@/components/cover-letter/CoverLetterCard";
 import { getCoverLetterVariant } from "@/lib/cover-letter/variants";
+import { withBasePath } from "@/lib/basePath";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export default async function CoverLetterVariantPreviewPage({
   }
 
   return (
-    <div className="min-h-screen bg-background/90 print:bg-background print:min-h-screen print:w-full print:p-0 print:box-border print:overflow-hidden">
+    <div className="min-h-screen bg-background/90 print:bg-background print:min-h-0 print:h-[min(297mm,100vh)] print:w-full print:p-0 print:box-border print:overflow-hidden">
       <Suspense fallback={null}>
         <ResumeAutoPrint />
       </Suspense>
@@ -57,7 +58,12 @@ export default async function CoverLetterVariantPreviewPage({
         </div>
       </div>
 
-      <CoverLetterCard data={variant.data} locale={locale} showDownloadButton={true} />
+      <CoverLetterCard
+        data={variant.data}
+        locale={locale}
+        showDownloadButton={true}
+        pdfUrl={withBasePath(`/api/cover-letter/download/${encodeURIComponent(variant.id)}`)}
+      />
     </div>
   );
 }
