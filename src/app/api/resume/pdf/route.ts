@@ -54,7 +54,8 @@ function buildContentDisposition(locale: string): string {
     .replace(/^_+|_+$/g, "");
   const asciiFilename = `${asciiStem || "Resume"}.pdf`;
 
-  return `attachment; filename="${asciiFilename}"; filename*=UTF-8''${encodeRFC5987ValueChars(
+  // inline: the browser shows the PDF (preview, print, save); saving uses this file name
+  return `inline; filename="${asciiFilename}"; filename*=UTF-8''${encodeRFC5987ValueChars(
     utf8Filename
   )}`;
 }
